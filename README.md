@@ -28,7 +28,7 @@ Paste a text → it is split into blocks → each block is translated with DeepL
 pip install -r requirements.txt
 ```
 
-Set your DeepL API key (free Developer plan is sufficient for personal use):
+Set your DeepL API key (free Developer plan is sufficient for personal use, see https://developers.deepl.com/docs/getting-started/quickstart):
 
 ```bash
 export DEEPL_API_KEY="your-key-here"
