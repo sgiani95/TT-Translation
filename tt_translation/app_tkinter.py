@@ -10,145 +10,378 @@ from .splitter import split_into_blocks
 from .reveal import reveal_order, build_display
 from .translator import DeepLTranslator
 
+VERSION = "0.3.0"
+
+# Supported languages (DeepL codes)
+LANGUAGES = {
+    "German": "DE",
+    "English (US)": "EN-US",
+    "English (UK)": "EN-GB",
+    "French": "FR",
+    "Italian": "IT",
+    "Spanish": "ES",
+    "Dutch": "NL",
+    "Polish": "PL",
+    "Portuguese": "PT-PT",
+    "Russian": "RU",
+}
+
+EXAMPLE_POEM = """Der Panther
+Im Jardin des Plantes, Paris
+
+Sein Blick ist vom Vorübergehn der Stäbe
+so müd geworden, dass er nichts mehr hält.
+Ihm ist, als ob es tausend Stäbe gäbe
+und hinter tausend Stäben keine Welt.
+
+Der weiche Gang geschmeidig starker Schritte,
+der sich im allerkleinsten Kreise dreht,
+ist wie ein Tanz von Kraft um eine Mitte,
+in der betäubt ein großer Wille steht.
+
+Nur manchmal schiebt der Vorhang der Pupille
+sich lautlos auf –. Dann geht ein Bild hinein,
+geht durch der Glieder angespannte Stille –
+und hört im Herzen auf zu sein.
+"""
+
 
 class TTTranslationApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("TT-Translation")
-        self.root.geometry("900x700")
-        self.root.configure(bg="#f5f5f5")
+        self.root.geometry("920x820")
+        self.root.minsize(700, 600)
+
+        # Settings (defaults)
+        self.source_lang = "DE"
+        self.target_lang = "EN-US"
+        self.reveal_mode = "content"          # content | sequential
+        self.font_size = "Medium"             # Small | Medium | Large
+        self.theme = "light"                  # light | dark
+        self.remember_lang = False
 
         self.translator: DeepLTranslator | None = None
         self.blocks: list[str] = []
         self.translations: list[str] = []
         self.reveal_sequences: list[list[str]] = []
+        self.block_ranges: list[tuple[str, str]] = []
         self.current_idx = 0
         self.revealed_count = 0
+        self.full_translation_visible = False
 
         self._build_ui()
         self._bind_keys()
+        self._apply_theme()
+        self._apply_font_size()
 
+    # ------------------------------------------------------------------
+    # UI construction
+    # ------------------------------------------------------------------
     def _build_ui(self):
-        # API key row
-        key_frame = ttk.Frame(self.root, padding=10)
-        key_frame.pack(fill="x")
-        ttk.Label(key_frame, text="DeepL API Key:").pack(side="left")
-        self.api_key_var = tk.StringVar(value=os.getenv("DEEPL_API_KEY", ""))
-        self.api_entry = ttk.Entry(
-            key_frame, textvariable=self.api_key_var, width=50, show="*"
-        )
-        self.api_entry.pack(side="left", padx=5)
-        ttk.Button(key_frame, text="Connect", command=self.connect_deepl).pack(side="left")
+        # Bottom navigation
+        nav_frame = ttk.Frame(self.root, padding=8)
+        nav_frame.pack(side="bottom", fill="x")
+        self.status_var = tk.StringVar(value="Ready")
+        ttk.Label(nav_frame, textvariable=self.status_var, font=("Segoe UI", 10, "bold")).pack(side="left")
+        ttk.Button(nav_frame, text="← Previous", command=self.previous_sentence).pack(side="right", padx=2)
+        ttk.Button(nav_frame, text="Next →", command=self.next_sentence).pack(side="right", padx=2)
+        ttk.Button(nav_frame, text="Reveal next word", command=self.reveal_next).pack(side="right", padx=2)
 
-        # Paste area
-        paste_frame = ttk.LabelFrame(self.root, text="Paste German text", padding=10)
-        paste_frame.pack(fill="both", expand=True, padx=10, pady=5)
-        self.paste_text = scrolledtext.ScrolledText(
-            paste_frame, height=8, wrap="word", font=("Segoe UI", 11)
-        )
-        self.paste_text.pack(fill="both", expand=True)
-        ttk.Button(paste_frame, text="Process text", command=self.process_text).pack(pady=5)
+        # Top bar
+        top_frame = ttk.Frame(self.root, padding=8)
+        top_frame.pack(side="top", fill="x")
+        ttk.Button(top_frame, text="Settings", command=self.show_settings).pack(side="left", padx=2)
+        ttk.Button(top_frame, text="Help", command=self.show_help).pack(side="left", padx=2)
+        ttk.Button(top_frame, text="Run example", command=self.run_example).pack(side="right", padx=2)
 
-        # Reading area
-        read_frame = ttk.LabelFrame(self.root, text="Reading", padding=10)
-        read_frame.pack(fill="both", expand=True, padx=10, pady=5)
+        # Reading section
+        self.read_frame = ttk.LabelFrame(self.root, text="Reading", padding=10)
+        self.read_frame.pack(side="bottom", fill="x", padx=10, pady=5)
 
-        ttk.Label(read_frame, text="German", font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        ttk.Label(self.read_frame, text="Source", font=("Segoe UI", 9, "bold")).pack(anchor="w")
         self.german_label = tk.Label(
-            read_frame,
-            text="",
-            wraplength=840,
-            justify="left",
-            font=("Segoe UI", 14),
-            bg="white",
-            relief="solid",
-            padx=10,
-            pady=10,
-            anchor="nw",
+            self.read_frame, text="", wraplength=860, justify="left",
+            font=("Segoe UI", 13), bg="white", relief="solid",
+            padx=10, pady=6, anchor="nw",
         )
-        self.german_label.pack(fill="x", pady=(0, 10))
+        self.german_label.pack(fill="x", pady=(0, 6))
 
-        ttk.Label(read_frame, text="English (progressive)", font=("Segoe UI", 9, "bold")).pack(
-            anchor="w"
-        )
+        self.target_label_title = ttk.Label(self.read_frame, text="English (progressive)", font=("Segoe UI", 9, "bold"))
+        self.target_label_title.pack(anchor="w")
         self.english_label = tk.Label(
-            read_frame,
-            text="",
-            wraplength=840,
-            justify="left",
-            font=("Segoe UI", 14),
-            bg="#f0f8ff",
-            relief="solid",
-            padx=10,
-            pady=10,
-            anchor="nw",
-            fg="#333",
+            self.read_frame, text="", wraplength=860, justify="left",
+            font=("Segoe UI", 13), bg="#f0f8ff", relief="solid",
+            padx=10, pady=6, anchor="nw", fg="#333",
         )
         self.english_label.pack(fill="x")
 
-        # Navigation
-        nav_frame = ttk.Frame(self.root, padding=10)
-        nav_frame.pack(fill="x")
-        self.status_var = tk.StringVar(value="Ready")
-        ttk.Label(nav_frame, textvariable=self.status_var).pack(side="left")
-        ttk.Button(nav_frame, text="Next sentence →", command=self.next_sentence).pack(
-            side="right", padx=5
+        self.toggle_btn = ttk.Button(
+            self.read_frame, text="▶ Show full translation", command=self.toggle_full_translation
         )
-        ttk.Button(nav_frame, text="Reveal next word", command=self.reveal_next).pack(
-            side="right"
+        self.toggle_btn.pack(anchor="w", pady=(6, 0))
+
+        # Upper area
+        self.upper = ttk.Frame(self.root)
+        self.upper.pack(side="top", fill="both", expand=True, padx=10, pady=5)
+        self.upper.columnconfigure(0, weight=1)
+        self.upper.rowconfigure(0, weight=1)
+        self.upper.rowconfigure(1, weight=0)
+
+        self.paste_frame = ttk.LabelFrame(self.upper, text="Paste text", padding=8)
+        self.paste_frame.grid(row=0, column=0, sticky="nsew")
+        self.paste_text = scrolledtext.ScrolledText(self.paste_frame, wrap="word", font=("Segoe UI", 11))
+        self.paste_text.pack(fill="both", expand=True)
+        self.paste_text.tag_configure("current_block", font=("Segoe UI", 11, "bold"), background="#fff3cd")
+        ttk.Button(self.paste_frame, text="Process text", command=self.process_text).pack(pady=4)
+
+        self.full_frame = ttk.LabelFrame(self.upper, text="Full translation", padding=8)
+        self.full_text = scrolledtext.ScrolledText(
+            self.full_frame, wrap="word", font=("Segoe UI", 11), state="disabled"
         )
+        self.full_text.pack(fill="both", expand=True)
 
     def _bind_keys(self):
         self.root.bind("<space>", lambda e: self.reveal_next())
-        self.root.bind("<Right>", lambda e: self.next_sentence())
         self.root.bind("<Return>", lambda e: self.reveal_next())
+        self.root.bind("<Right>", lambda e: self.next_sentence())
+        self.root.bind("<Left>", lambda e: self.previous_sentence())
         self.english_label.bind("<Button-1>", lambda e: self.reveal_next())
 
-    def connect_deepl(self):
-        key = self.api_key_var.get().strip()
-        if not key:
-            messagebox.showwarning("API Key", "Please enter a DeepL API key.")
-            return
-        try:
-            self.translator = DeepLTranslator(api_key=key)
-            self.translator.test_connection()
-            messagebox.showinfo("DeepL", "Connected successfully.")
-            self.status_var.set("DeepL connected")
-        except Exception as e:
-            messagebox.showerror("DeepL error", str(e))
-            self.translator = None
+    # ------------------------------------------------------------------
+    # Settings
+    # ------------------------------------------------------------------
+    def show_settings(self):
+        win = tk.Toplevel(self.root)
+        win.title("Settings")
+        win.geometry("420x480")
+        win.resizable(False, False)
+        win.transient(self.root)
+        win.grab_set()
 
+        pad = {"padx": 12, "pady": 6}
+
+        ttk.Label(win, text="Source language").grid(row=0, column=0, sticky="w", **pad)
+        src_var = tk.StringVar(value=self._lang_name(self.source_lang))
+        ttk.Combobox(win, textvariable=src_var, values=list(LANGUAGES.keys()), state="readonly", width=22).grid(row=0, column=1, **pad)
+
+        ttk.Label(win, text="Target language").grid(row=1, column=0, sticky="w", **pad)
+        tgt_var = tk.StringVar(value=self._lang_name(self.target_lang))
+        ttk.Combobox(win, textvariable=tgt_var, values=list(LANGUAGES.keys()), state="readonly", width=22).grid(row=1, column=1, **pad)
+
+        ttk.Label(win, text="DeepL API key").grid(row=2, column=0, sticky="w", **pad)
+        key_var = tk.StringVar(value=os.getenv("DEEPL_API_KEY", ""))
+        ttk.Entry(win, textvariable=key_var, width=28, show="*").grid(row=2, column=1, **pad)
+
+        remember_var = tk.BooleanVar(value=self.remember_lang)
+        ttk.Checkbutton(win, text="Remember languages this session", variable=remember_var).grid(row=3, column=0, columnspan=2, sticky="w", **pad)
+
+        ttk.Label(win, text="Reveal order").grid(row=4, column=0, sticky="w", **pad)
+        reveal_var = tk.StringVar(value="Content-first" if self.reveal_mode == "content" else "Sequential")
+        ttk.Combobox(win, textvariable=reveal_var, values=["Content-first", "Sequential"], state="readonly", width=22).grid(row=4, column=1, **pad)
+
+        ttk.Label(win, text="Font size").grid(row=5, column=0, sticky="w", **pad)
+        font_var = tk.StringVar(value=self.font_size)
+        ttk.Combobox(win, textvariable=font_var, values=["Small", "Medium", "Large"], state="readonly", width=22).grid(row=5, column=1, **pad)
+
+        ttk.Label(win, text="Theme").grid(row=6, column=0, sticky="w", **pad)
+        theme_var = tk.StringVar(value=self.theme.capitalize())
+        ttk.Combobox(win, textvariable=theme_var, values=["Light", "Dark"], state="readonly", width=22).grid(row=6, column=1, **pad)
+
+        def save():
+            self.source_lang = LANGUAGES.get(src_var.get(), "DE")
+            self.target_lang = LANGUAGES.get(tgt_var.get(), "EN-US")
+            self.reveal_mode = "content" if reveal_var.get() == "Content-first" else "sequential"
+            self.font_size = font_var.get()
+            self.theme = theme_var.get().lower()
+            self.remember_lang = remember_var.get()
+
+            key = key_var.get().strip()
+            if key:
+                os.environ["DEEPL_API_KEY"] = key
+                try:
+                    self.translator = DeepLTranslator(api_key=key)
+                    self.translator.test_connection()
+                    self.status_var.set("DeepL connected")
+                except Exception as e:
+                    messagebox.showerror("DeepL", str(e), parent=win)
+
+            self._apply_font_size()
+            self._apply_theme()
+            self._update_target_label()
+            win.destroy()
+
+        ttk.Button(win, text="Save", command=save).grid(row=7, column=0, columnspan=2, pady=16)
+
+    def _lang_name(self, code: str) -> str:
+        for name, c in LANGUAGES.items():
+            if c == code:
+                return name
+        return "English (US)"
+
+    def _update_target_label(self):
+        name = self._lang_name(self.target_lang)
+        self.target_label_title.config(text=f"{name} (progressive)")
+
+    def _apply_font_size(self):
+        sizes = {"Small": 11, "Medium": 13, "Large": 16}
+        size = sizes.get(self.font_size, 13)
+        self.german_label.config(font=("Segoe UI", size))
+        self.english_label.config(font=("Segoe UI", size))
+        self.paste_text.config(font=("Segoe UI", size - 2 if size > 11 else 11))
+
+    def _apply_theme(self):
+        if self.theme == "dark":
+            bg, fg, eng_bg = "#2b2b2b", "#e0e0e0", "#3a3a3a"
+            self.root.configure(bg=bg)
+            self.german_label.config(bg="#333", fg=fg)
+            self.english_label.config(bg=eng_bg, fg=fg)
+            self.paste_text.config(bg="#333", fg=fg, insertbackground=fg)
+        else:
+            self.root.configure(bg="#f5f5f5")
+            self.german_label.config(bg="white", fg="black")
+            self.english_label.config(bg="#f0f8ff", fg="#333")
+            self.paste_text.config(bg="white", fg="black", insertbackground="black")
+
+    def run_example(self):
+        # Reset to defaults
+        self.source_lang = "DE"
+        self.target_lang = "EN-US"
+        self.reveal_mode = "content"
+        self.font_size = "Medium"
+        self.theme = "light"
+        self._apply_font_size()
+        self._apply_theme()
+        self._update_target_label()
+
+        self.paste_text.delete("1.0", "end")
+        self.paste_text.insert("1.0", EXAMPLE_POEM)
+        self.status_var.set("Example loaded — click Process text")
+
+    # ------------------------------------------------------------------
+    # Help
+    # ------------------------------------------------------------------
+    def show_help(self):
+        win = tk.Toplevel(self.root)
+        win.title("Help — TT-Translation")
+        win.geometry("540x480")
+        win.resizable(False, False)
+        win.transient(self.root)
+        win.grab_set()
+
+        text = scrolledtext.ScrolledText(
+            win, wrap="word", font=("Segoe UI", 11), padx=12, pady=12,
+            relief="flat", bg="#fafafa"
+        )
+        text.pack(fill="both", expand=True)
+
+        content = (
+            f"TT-Translation  v{VERSION}\n\n"
+            "Progressive-reveal tool for learning languages from real texts.\n\n"
+            "How to use\n"
+            "1. Paste a text and click Process text.\n"
+            "2. Reveal the translation word by word.\n"
+            "3. Move between blocks with the buttons or arrow keys.\n"
+            "4. Use Settings to change languages, font, theme, etc.\n"
+            "5. Run example loads Rilke’s Der Panther.\n\n"
+            "Keyboard shortcuts\n"
+            "  Space or Enter     Reveal next word\n"
+            "  Right arrow        Next block\n"
+            "  Left arrow         Previous block\n"
+            "  Click on translation also reveals\n\n"
+            "------8<------[ cut here ]------\n\n"
+            "Report bugs or request features\n"
+            "https://github.com/sgiani95/TT-Translation/issues\n"
+        )
+        text.insert("1.0", content)
+        text.config(state="disabled")
+        ttk.Button(win, text="Close", command=win.destroy).pack(pady=8)
+
+    # ------------------------------------------------------------------
+    # Translation & reveal
+    # ------------------------------------------------------------------
     def process_text(self):
         if not self.translator:
-            messagebox.showwarning("DeepL", "Connect to DeepL first.")
-            return
+            # Try to create from env
+            try:
+                self.translator = DeepLTranslator()
+            except Exception:
+                messagebox.showwarning("DeepL", "Set the API key in Settings first.")
+                return
+
         raw = self.paste_text.get("1.0", "end").strip()
         if not raw:
             return
 
         self.blocks = split_into_blocks(raw)
-        self.translations = []
-        self.reveal_sequences = []
         self.status_var.set("Translating…")
         self.root.update()
 
         try:
-            self.translations = self.translator.translate_blocks(self.blocks)
-            self.reveal_sequences = [reveal_order(eng) for eng in self.translations]
+            self.translations = self.translator.translate_blocks(
+                self.blocks, target_lang=self.target_lang
+            )
+            if self.reveal_mode == "content":
+                self.reveal_sequences = [reveal_order(eng) for eng in self.translations]
+            else:
+                self.reveal_sequences = [eng.split() for eng in self.translations]
         except Exception as e:
             messagebox.showerror("Translation error", str(e))
             return
 
+        self._map_block_ranges()
         self.current_idx = 0
         self.revealed_count = 0
         self.show_current()
-        self.status_var.set(f"Block 1 / {len(self.blocks)}")
+        self._update_full_translation()
+
+    def _map_block_ranges(self):
+        self.block_ranges = []
+        search_from = "1.0"
+        for block in self.blocks:
+            idx = self.paste_text.search(block, search_from, stopindex="end")
+            if not idx:
+                self.block_ranges.append(("1.0", "1.0"))
+                continue
+            end_idx = self.paste_text.index(f"{idx}+{len(block)}c")
+            self.block_ranges.append((idx, end_idx))
+            search_from = end_idx
+
+    def _highlight_current_block(self):
+        self.paste_text.tag_remove("current_block", "1.0", "end")
+        if 0 <= self.current_idx < len(self.block_ranges):
+            start, end = self.block_ranges[self.current_idx]
+            self.paste_text.tag_add("current_block", start, end)
+            self.paste_text.see(start)
+
+    def _update_full_translation(self):
+        full = "\n".join(self.translations)
+        self.full_text.config(state="normal")
+        self.full_text.delete("1.0", "end")
+        self.full_text.insert("1.0", full)
+        self.full_text.config(state="disabled")
+
+    def toggle_full_translation(self):
+        if self.full_translation_visible:
+            self.full_frame.grid_remove()
+            self.upper.rowconfigure(0, weight=1)
+            self.upper.rowconfigure(1, weight=0)
+            self.toggle_btn.config(text="▶ Show full translation")
+            self.full_translation_visible = False
+        else:
+            self.full_frame.grid(row=1, column=0, sticky="nsew", pady=(5, 0))
+            self.upper.rowconfigure(0, weight=1)
+            self.upper.rowconfigure(1, weight=1)
+            self.toggle_btn.config(text="▼ Hide full translation")
+            self.full_translation_visible = True
 
     def show_current(self):
         if not self.blocks:
             return
         self.german_label.config(text=self.blocks[self.current_idx])
         self._update_english_display()
+        self._highlight_current_block()
+        self.status_var.set(f"Block {self.current_idx + 1} / {len(self.blocks)}")
 
     def _update_english_display(self):
         if not self.reveal_sequences:
@@ -166,9 +399,7 @@ class TTTranslationApp:
             self.revealed_count += 1
             self._update_english_display()
         else:
-            self.status_var.set(
-                f"Block {self.current_idx + 1} / {len(self.blocks)} — complete"
-            )
+            self.status_var.set(f"Block {self.current_idx + 1} / {len(self.blocks)} — complete")
 
     def next_sentence(self):
         if not self.blocks:
@@ -177,9 +408,18 @@ class TTTranslationApp:
             self.current_idx += 1
             self.revealed_count = 0
             self.show_current()
-            self.status_var.set(f"Block {self.current_idx + 1} / {len(self.blocks)}")
         else:
             self.status_var.set("End of text")
+
+    def previous_sentence(self):
+        if not self.blocks:
+            return
+        if self.current_idx > 0:
+            self.current_idx -= 1
+            self.revealed_count = 0
+            self.show_current()
+        else:
+            self.status_var.set("Beginning of text")
 
 
 def main():
