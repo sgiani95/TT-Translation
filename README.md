@@ -1,17 +1,26 @@
 # TT-Translation
 
-Progressive-reveal reading tool for learning German from real texts (emails, letters, etc.).
+Progressive-reveal reading tool for learning languages from real texts (emails, letters, notes, poems, etc.).
 
-Paste a German text → it is split into blocks → each block is translated with DeepL → English words are revealed in **content-word priority order** (names, longer words, and non-function words first).
+Paste a text → it is split into blocks → each block is translated with DeepL → the translation is revealed word by word (content words first by default).
 
-## Features (current)
+## Features
 
-- Paste text
-- Automatic block/sentence splitting
-- DeepL translation
-- Content-word-priority progressive reveal
-- Next-sentence navigation
-- Keyboard shortcuts (Space / Enter to reveal, Right arrow for next block)
+- Paste text and automatic block/sentence splitting (punctuation-aware)
+- DeepL translation (source and target language selectable)
+- Content-word-priority or sequential progressive reveal
+- Next / previous block navigation
+- Highlight of the current block in the paste area
+- Optional full translation view (collapsible)
+- Settings dialog:
+  - Source and target language
+  - DeepL API key
+  - Reveal order
+  - Font size
+  - Light / dark theme
+- “Run example” loads Rilke’s *Der Panther* with default settings
+- Keyboard shortcuts
+- Help window
 
 ## Installation
 
@@ -25,11 +34,28 @@ Set your DeepL API key (free Developer plan is sufficient for personal use):
 export DEEPL_API_KEY="your-key-here"
 ```
 
-## Run (desktop)
+Or enter it later in Settings.
+
+## Run
+
+```bash
+python3 run.py
+```
+
+Or from the repository root:
 
 ```bash
 python -m tt_translation
 ```
+
+## Keyboard shortcuts
+
+| Action              | Key          |
+|---------------------|--------------|
+| Reveal next word    | `r` or Enter |
+| Next block          | Right arrow  |
+| Previous block      | Left arrow   |
+| Reveal (mouse)      | Click on the progressive translation |
 
 ## Project structure
 
@@ -37,23 +63,34 @@ python -m tt_translation
 tt_translation/
 ├── __init__.py
 ├── __main__.py
+├── app_tkinter.py    # Desktop UI
 ├── splitter.py       # Text → blocks
-├── reveal.py         # Content-word priority logic
-├── translator.py     # DeepL wrapper
-└── app_tkinter.py    # Desktop UI
+├── reveal.py         # Reveal order and display helpers
+└── translator.py     # DeepL wrapper
+run.py                # Direct entry point
 requirements.txt
 ```
 
-The core modules (`splitter`, `reveal`, `translator`) are UI-independent, so a Jupyter/ipywidgets or Streamlit interface can be added later without changing the logic.
+The core modules are UI-independent, so other front-ends (Jupyter, Streamlit, etc.) can be added later.
 
-## Controls
+## Settings
 
-| Action              | Keyboard          | Button              |
-|---------------------|-------------------|---------------------|
-| Reveal next word    | Space or Enter    | Reveal next word    |
-| Next block          | Right arrow       | Next sentence →     |
-| Click English area  | —                 | also reveals        |
+Open **Settings** to change:
+
+- Source language (default: German)
+- Target language (default: English US)
+- DeepL API key
+- Reveal order (Content-first / Sequential)
+- Font size
+- Theme (Light / Dark)
+
+**Run example** restores the defaults and loads Rainer Maria Rilke’s poem *Der Panther*.
 
 ## License
 
 GNU General Public License v3
+
+## Reporting issues
+------8<------[ cut here ;-) ]------
+
+https://github.com/sgiani95/TT-Translation/issues
