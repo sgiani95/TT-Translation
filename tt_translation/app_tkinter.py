@@ -130,10 +130,16 @@ class TTTranslationApp:
 
         self.paste_frame = ttk.LabelFrame(self.upper, text="Paste text", padding=8)
         self.paste_frame.grid(row=0, column=0, sticky="nsew")
+
+        # Button first (packed at bottom so it never disappears)
+        btn_frame = ttk.Frame(self.paste_frame)
+        btn_frame.pack(side="bottom", fill="x", pady=(4, 0))
+        ttk.Button(btn_frame, text="Process text", command=self.process_text).pack()
+
+        # Text area takes remaining space
         self.paste_text = scrolledtext.ScrolledText(self.paste_frame, wrap="word", font=("Segoe UI", 11))
-        self.paste_text.pack(fill="both", expand=True)
+        self.paste_text.pack(side="top", fill="both", expand=True)
         self.paste_text.tag_configure("current_block", font=("Segoe UI", 11, "bold"), background="#fff3cd")
-        ttk.Button(self.paste_frame, text="Process text", command=self.process_text).pack(pady=4)
 
         self.full_frame = ttk.LabelFrame(self.upper, text="Full translation", padding=8)
         self.full_text = scrolledtext.ScrolledText(
@@ -142,7 +148,8 @@ class TTTranslationApp:
         self.full_text.pack(fill="both", expand=True)
 
     def _bind_keys(self):
-        self.root.bind("<space>", lambda e: self.reveal_next())
+        self.root.bind("<r>", lambda e: self.reveal_next())
+        self.root.bind("<R>", lambda e: self.reveal_next())
         self.root.bind("<Return>", lambda e: self.reveal_next())
         self.root.bind("<Right>", lambda e: self.next_sentence())
         self.root.bind("<Left>", lambda e: self.previous_sentence())
@@ -237,11 +244,27 @@ class TTTranslationApp:
             self.german_label.config(bg="#333", fg=fg)
             self.english_label.config(bg=eng_bg, fg=fg)
             self.paste_text.config(bg="#333", fg=fg, insertbackground=fg)
+            self.full_text.config(bg="#333", fg=fg)
+            # Highlight that works on dark background
+            self.paste_text.tag_configure(
+                "current_block",
+                font=("Segoe UI", 11, "bold"),
+                background="#5a4a20",
+                foreground="#fff3cd",
+            )
         else:
             self.root.configure(bg="#f5f5f5")
             self.german_label.config(bg="white", fg="black")
             self.english_label.config(bg="#f0f8ff", fg="#333")
             self.paste_text.config(bg="white", fg="black", insertbackground="black")
+            self.full_text.config(bg="white", fg="black")
+            # Original light-theme highlight
+            self.paste_text.tag_configure(
+                "current_block",
+                font=("Segoe UI", 11, "bold"),
+                background="#fff3cd",
+                foreground="black",
+            )
 
     def run_example(self):
         # Reset to defaults
@@ -285,7 +308,7 @@ class TTTranslationApp:
             "4. Use Settings to change languages, font, theme, etc.\n"
             "5. Run example loads Rilke’s Der Panther.\n\n"
             "Keyboard shortcuts\n"
-            "  Space or Enter     Reveal next word\n"
+            "  r or Enter         Reveal next word\n"
             "  Right arrow        Next block\n"
             "  Left arrow         Previous block\n"
             "  Click on translation also reveals\n\n"
