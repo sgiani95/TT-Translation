@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import ttk, scrolledtext, messagebox
 
 from .splitter import split_into_blocks
-from .reveal import reveal_order, build_display
+from .reveal import reveal_order, build_display, words_to_reveal_next
 from .translator import DeepLTranslator
 
 VERSION = "0.3.0"
@@ -27,6 +27,7 @@ LANGUAGES = {
 }
 
 EXAMPLE_POEM = """Der Panther
+Im Jardin des Plantes, Paris
 
 Sein Blick ist vom Vorübergehn der Stäbe
 so müd geworden, dass er nichts mehr hält.
@@ -36,11 +37,11 @@ und hinter tausend Stäben keine Welt.
 Der weiche Gang geschmeidig starker Schritte,
 der sich im allerkleinsten Kreise dreht,
 ist wie ein Tanz von Kraft um eine Mitte,
-in der betäubt ein grosser Wille steht.
+in der betäubt ein großer Wille steht.
 
 Nur manchmal schiebt der Vorhang der Pupille
-sich lautlos auf. Dann geht ein Bild hinein,
-geht durch der Glieder angespannte Stille
+sich lautlos auf –. Dann geht ein Bild hinein,
+geht durch der Glieder angespannte Stille –
 und hört im Herzen auf zu sein.
 """
 
@@ -90,9 +91,8 @@ class TTTranslationApp:
         # Top bar
         top_frame = ttk.Frame(self.root, padding=8)
         top_frame.pack(side="top", fill="x")
-        ttk.Button(top_frame, text="Settings", command=self.show_settings).pack(side="left", padx=2)
-        ttk.Button(top_frame, text="Help", command=self.show_help).pack(side="left", padx=2)
-        ttk.Button(top_frame, text="Run example", command=self.run_example).pack(side="right", padx=2)
+        ttk.Button(top_frame, text="Settings", command=self.show_settings).pack(side="right", padx=2)
+        ttk.Button(top_frame, text="Help", command=self.show_help).pack(side="right", padx=2)
 
         # Reading section
         self.read_frame = ttk.LabelFrame(self.root, text="Reading", padding=10)
@@ -108,12 +108,12 @@ class TTTranslationApp:
 
         self.target_label_title = ttk.Label(self.read_frame, text="English (progressive)", font=("Segoe UI", 9, "bold"))
         self.target_label_title.pack(anchor="w")
-        self.english_label = tk.Label(
+        self.target_label = tk.Label(
             self.read_frame, text="", wraplength=860, justify="left",
             font=("Segoe UI", 13), bg="#f0f8ff", relief="solid",
             padx=10, pady=6, anchor="nw", fg="#333",
         )
-        self.english_label.pack(fill="x")
+        self.target_label.pack(fill="x")
 
         self.toggle_btn = ttk.Button(
             self.read_frame, text="▶ Show full translation", command=self.toggle_full_translation
@@ -147,12 +147,12 @@ class TTTranslationApp:
         self.full_text.pack(fill="both", expand=True)
 
     def _bind_keys(self):
-        self.root.bind("<r>", lambda e: self.reveal_next())
-        self.root.bind("<R>", lambda e: self.reveal_next())
+        self.root.bind("<t>", lambda e: self.reveal_next())
+        self.root.bind("<T>", lambda e: self.reveal_next())
         self.root.bind("<Return>", lambda e: self.reveal_next())
         self.root.bind("<Right>", lambda e: self.next_sentence())
         self.root.bind("<Left>", lambda e: self.previous_sentence())
-        self.english_label.bind("<Button-1>", lambda e: self.reveal_next())
+        self.target_label.bind("<Button-1>", lambda e: self.reveal_next())
 
     # ------------------------------------------------------------------
     # Settings
@@ -233,7 +233,7 @@ class TTTranslationApp:
         sizes = {"Small": 11, "Medium": 13, "Large": 16}
         size = sizes.get(self.font_size, 13)
         self.german_label.config(font=("Segoe UI", size))
-        self.english_label.config(font=("Segoe UI", size))
+        self.target_label.config(font=("Segoe UI", size))
         self.paste_text.config(font=("Segoe UI", size - 2 if size > 11 else 11))
 
     def _apply_theme(self):
@@ -241,7 +241,7 @@ class TTTranslationApp:
             bg, fg, eng_bg = "#2b2b2b", "#e0e0e0", "#3a3a3a"
             self.root.configure(bg=bg)
             self.german_label.config(bg="#333", fg=fg)
-            self.english_label.config(bg=eng_bg, fg=fg)
+            self.target_label.config(bg=eng_bg, fg=fg)
             self.paste_text.config(bg="#333", fg=fg, insertbackground=fg)
             self.full_text.config(bg="#333", fg=fg)
             # Highlight that works on dark background
@@ -254,7 +254,7 @@ class TTTranslationApp:
         else:
             self.root.configure(bg="#f5f5f5")
             self.german_label.config(bg="white", fg="black")
-            self.english_label.config(bg="#f0f8ff", fg="#333")
+            self.target_label.config(bg="#f0f8ff", fg="#333")
             self.paste_text.config(bg="white", fg="black", insertbackground="black")
             self.full_text.config(bg="white", fg="black")
             # Original light-theme highlight
@@ -291,11 +291,17 @@ class TTTranslationApp:
         win.transient(self.root)
         win.grab_set()
 
+        # Buttons packed first at the bottom so they never disappear
+        btn_frame = ttk.Frame(win)
+        btn_frame.pack(side="bottom", fill="x", pady=8)
+        ttk.Button(btn_frame, text="Run example", command=lambda: [self.run_example(), win.destroy()]).pack(side="left", padx=8)
+        ttk.Button(btn_frame, text="Close", command=win.destroy).pack(side="right", padx=8)
+
         text = scrolledtext.ScrolledText(
             win, wrap="word", font=("Segoe UI", 11), padx=12, pady=12,
             relief="flat", bg="#fafafa"
         )
-        text.pack(fill="both", expand=True)
+        text.pack(side="top", fill="both", expand=True)
 
         content = (
             f"TT-Translation  v{VERSION}\n\n"
@@ -307,17 +313,16 @@ class TTTranslationApp:
             "4. Use Settings to change languages, font, theme, etc.\n"
             "5. Run example loads Rilke’s Der Panther.\n\n"
             "Keyboard shortcuts\n"
-            "  r or Enter         Reveal next word\n"
+            "  t or Enter         Reveal next word\n"
             "  Right arrow        Next block\n"
             "  Left arrow         Previous block\n"
             "  Click on translation also reveals\n\n"
-            "------8<------[ cut here ;-) ]------\n"
+            "------8<------[ cut here ]------\n\n"
             "Report bugs or request features\n"
             "https://github.com/sgiani95/TT-Translation/issues\n"
         )
         text.insert("1.0", content)
         text.config(state="disabled")
-        ttk.Button(win, text="Close", command=win.destroy).pack(pady=8)
 
     # ------------------------------------------------------------------
     # Translation & reveal
@@ -344,7 +349,9 @@ class TTTranslationApp:
                 self.blocks, target_lang=self.target_lang
             )
             if self.reveal_mode == "content":
-                self.reveal_sequences = [reveal_order(eng) for eng in self.translations]
+                self.reveal_sequences = [
+                    reveal_order(eng, lang=self.target_lang) for eng in self.translations
+                ]
             else:
                 self.reveal_sequences = [eng.split() for eng in self.translations]
         except Exception as e:
@@ -401,27 +408,34 @@ class TTTranslationApp:
         if not self.blocks:
             return
         self.german_label.config(text=self.blocks[self.current_idx])
-        self._update_english_display()
+        self._update_target_display()
         self._highlight_current_block()
         self.status_var.set(f"Block {self.current_idx + 1} / {len(self.blocks)}")
 
-    def _update_english_display(self):
+    def _update_target_display(self):
         if not self.reveal_sequences:
             return
         seq = self.reveal_sequences[self.current_idx]
         shown = seq[: self.revealed_count]
         display = build_display(self.translations[self.current_idx], shown)
-        self.english_label.config(text=display)
+        self.target_label.config(text=display)
 
     def reveal_next(self):
         if not self.reveal_sequences:
             return
         seq = self.reveal_sequences[self.current_idx]
         if self.revealed_count < len(seq):
-            self.revealed_count += 1
-            self._update_english_display()
+            step = words_to_reveal_next(seq, self.revealed_count, lang=self.target_lang)
+            self.revealed_count = min(self.revealed_count + step, len(seq))
+            self._update_target_display()
+            if self.revealed_count >= len(seq):
+                self.status_var.set(
+                    f"Block {self.current_idx + 1} / {len(self.blocks)} — complete"
+                )
         else:
-            self.status_var.set(f"Block {self.current_idx + 1} / {len(self.blocks)} — complete")
+            self.status_var.set(
+                f"Block {self.current_idx + 1} / {len(self.blocks)} — complete"
+            )
 
     def next_sentence(self):
         if not self.blocks:

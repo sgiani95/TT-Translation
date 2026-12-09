@@ -7,6 +7,8 @@ from tt_translation.reveal import (
     reveal_order,
     build_display,
     content_priority_order,
+    is_function_word,
+    words_to_reveal_next,
 )
 
 
@@ -103,3 +105,75 @@ def test_sequential_fallback():
     english = "one two three"
     assert reveal_order(english)  # non-empty
     assert "one" in reveal_order(english)
+
+
+# ---------------------------------------------------------------------------
+# Multi-language function words
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("lang,func_word,content_word", [
+    ("EN", "the", "coffee"),
+    ("EN-US", "during", "discussed"),
+    ("DE", "der", "Durchschnitt"),
+    ("FR", "le", "café"),
+    ("IT", "il", "caffè"),
+    ("ES", "el", "café"),
+    ("PT", "o", "café"),
+    ("PT-BR", "uma", "pausa"),
+    ("NL", "de", "koffie"),
+    ("PL", "i", "kawa"),
+    ("RU", "и", "кофе"),
+])
+def test_is_function_word_per_language(lang, func_word, content_word):
+    assert is_function_word(func_word, lang=lang)
+    assert not is_function_word(content_word, lang=lang)
+
+
+def test_reveal_order_italian():
+    # "il caffè è buono" → content words first
+    order = reveal_order("il caffè è buono", lang="IT")
+    assert "caffè" in order
+    assert "buono" in order
+    # function word "il" should appear after a content word
+    if "il" in order and "caffè" in order:
+        assert order.index("caffè") < order.index("il")
+
+
+def test_reveal_order_french():
+    order = reveal_order("le café est bon", lang="FR")
+    assert "café" in order
+    assert "bon" in order
+    if "le" in order and "café" in order:
+        assert order.index("café") < order.index("le")
+
+
+def test_reveal_order_german():
+    order = reveal_order("der Kaffee ist gut", lang="DE")
+    assert "Kaffee" in order
+    assert "gut" in order
+    if "der" in order and "Kaffee" in order:
+        assert order.index("Kaffee") < order.index("der")
+
+
+def test_function_word_pooling_italian():
+    # After content words, remaining function words should be revealed together
+    seq = reveal_order("il caffè è molto buono", lang="IT")
+    # Find first function word position in the sequence
+    first_func = None
+    for i, w in enumerate(seq):
+        if is_function_word(w, lang="IT"):
+            first_func = i
+            break
+    if first_func is not None:
+        step = words_to_reveal_next(seq, first_func, lang="IT")
+        # Should reveal more than one if several function words remain
+        remaining_func = sum(1 for w in seq[first_func:] if is_function_word(w, lang="IT"))
+        assert step == remaining_func
+
+
+def test_unknown_language_falls_back_to_english():
+    # Unknown code should not crash and should treat English function words as such
+    assert is_function_word("the", lang="XX")
+    order = reveal_order("the quick brown fox", lang="XX")
+    assert "quick" in order
+    assert order.index("quick") < order.index("the")

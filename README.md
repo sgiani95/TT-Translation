@@ -28,7 +28,7 @@ Paste a text → it is split into blocks → each block is translated with DeepL
 pip install -r requirements.txt
 ```
 
-Set your DeepL API key (free Developer plan is sufficient for personal use, see https://developers.deepl.com/docs/getting-started/quickstart):
+Set your DeepL API key (free Developer plan is sufficient for personal use):
 
 ```bash
 export DEEPL_API_KEY="your-key-here"
@@ -52,7 +52,7 @@ python -m tt_translation
 
 | Action              | Key          |
 |---------------------|--------------|
-| Reveal next word    | `r` or Enter |
+| Reveal next word    | `t` or Enter |
 | Next block          | Right arrow  |
 | Previous block      | Left arrow   |
 | Reveal (mouse)      | Click on the progressive translation |
@@ -91,6 +91,9 @@ Open **Settings** to change:
 GNU General Public License v3
 
 ## Reporting issues
+<<<<<<< HEAD
 ------8< ------[ cut here ;-) ]------
+=======
+>>>>>>> 34e85ee (multilanguages_fix)
 
 https://github.com/sgiani95/TT-Translation/issues
