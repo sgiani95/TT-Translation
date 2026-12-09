@@ -54,10 +54,10 @@ python -m tt_translation
 
 | Action              | Key          |
 |---------------------|--------------|
-| Reveal next word    | `t` or Enter |
+| Translate next word    | `t` or Enter |
 | Next block          | `➡️` Right arrow  |
 | Previous block      | ⬅️ Left arrow   |
-| Reveal (mouse)      | Click on the progressive translation |
+| Translate (mouse)      | Click on the progressive translation |
 
 ## Project structure
 
