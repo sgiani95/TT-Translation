@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import os
+import json
 import tkinter as tk
-from tkinter import ttk, scrolledtext, messagebox
+from tkinter import ttk, scrolledtext, messagebox, filedialog
+from pathlib import Path
 
 from .splitter import split_into_blocks
 from .reveal import reveal_order, build_display, words_to_reveal_next
 from .translator import DeepLTranslator
+from .pronounce import speak
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
+
+DEFAULT_CONFIG_PATH = Path.home() / ".tt-translation.json"
 
 # Supported languages (DeepL codes)
 LANGUAGES = {
@@ -27,6 +32,7 @@ LANGUAGES = {
 }
 
 EXAMPLE_POEM = """Der Panther
+Im Jardin des Plantes, Paris
 
 Sein Blick ist vom Vorübergehn der Stäbe
 so müd geworden, dass er nichts mehr hält.
@@ -36,11 +42,11 @@ und hinter tausend Stäben keine Welt.
 Der weiche Gang geschmeidig starker Schritte,
 der sich im allerkleinsten Kreise dreht,
 ist wie ein Tanz von Kraft um eine Mitte,
-in der betäubt ein grosser Wille steht.
+in der betäubt ein großer Wille steht.
 
 Nur manchmal schiebt der Vorhang der Pupille
-sich lautlos auf. Dann geht ein Bild hinein,
-geht durch der Glieder angespannte Stille
+sich lautlos auf –. Dann geht ein Bild hinein,
+geht durch der Glieder angespannte Stille –
 und hört im Herzen auf zu sein.
 """
 
@@ -58,7 +64,8 @@ class TTTranslationApp:
         self.reveal_mode = "content"          # content | sequential
         self.font_size = "Medium"             # Small | Medium | Large
         self.theme = "light"                  # light | dark
-        self.remember_lang = False
+        self.speech_rate = "Normal"            # Normal | Slow
+        self.config_path = DEFAULT_CONFIG_PATH
 
         self.translator: DeepLTranslator | None = None
         self.blocks: list[str] = []
@@ -71,8 +78,10 @@ class TTTranslationApp:
 
         self._build_ui()
         self._bind_keys()
+        self._load_config()
         self._apply_theme()
         self._apply_font_size()
+        self._update_target_label()
 
     # ------------------------------------------------------------------
     # UI construction
@@ -97,7 +106,11 @@ class TTTranslationApp:
         self.read_frame = ttk.LabelFrame(self.root, text="Reading", padding=10)
         self.read_frame.pack(side="bottom", fill="x", padx=10, pady=5)
 
-        ttk.Label(self.read_frame, text="Source", font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        src_header = ttk.Frame(self.read_frame)
+        src_header.pack(fill="x")
+        self.source_header_label = ttk.Label(src_header, text="Source", font=("Segoe UI", 9, "bold"))
+        self.source_header_label.pack(side="left")
+        ttk.Button(src_header, text="🔊 Speak", command=self.speak_current).pack(side="right")
         self.german_label = tk.Label(
             self.read_frame, text="", wraplength=860, justify="left",
             font=("Segoe UI", 13), bg="white", relief="solid",
@@ -151,15 +164,50 @@ class TTTranslationApp:
         self.root.bind("<Return>", lambda e: self.reveal_next())
         self.root.bind("<Right>", lambda e: self.next_sentence())
         self.root.bind("<Left>", lambda e: self.previous_sentence())
+        self.root.bind("<p>", lambda e: self.speak_current())
+        self.root.bind("<P>", lambda e: self.speak_current())
         self.target_label.bind("<Button-1>", lambda e: self.reveal_next())
 
     # ------------------------------------------------------------------
     # Settings
     # ------------------------------------------------------------------
+    def _load_config(self):
+        """Load settings from the config file if it exists."""
+        path = self.config_path
+        if not path.exists():
+            return
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.source_lang = data.get("source_lang", self.source_lang)
+            self.target_lang = data.get("target_lang", self.target_lang)
+            self.reveal_mode = data.get("reveal_mode", self.reveal_mode)
+            self.font_size = data.get("font_size", self.font_size)
+            self.theme = data.get("theme", self.theme)
+            self.speech_rate = data.get("speech_rate", self.speech_rate)
+            # API key is never loaded from the config file
+        except Exception:
+            pass  # ignore broken config
+
+    def _save_config(self):
+        """Save current settings to the config file."""
+        data = {
+            "source_lang": self.source_lang,
+            "target_lang": self.target_lang,
+            "reveal_mode": self.reveal_mode,
+            "font_size": self.font_size,
+            "theme": self.theme,
+            "speech_rate": self.speech_rate,
+        }
+        try:
+            self.config_path.parent.mkdir(parents=True, exist_ok=True)
+            self.config_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        except Exception as e:
+            messagebox.showerror("Config", f"Could not save settings:\n{e}")
+
     def show_settings(self):
         win = tk.Toplevel(self.root)
         win.title("Settings")
-        win.geometry("420x480")
+        win.geometry("460x540")
         win.resizable(False, False)
         win.transient(self.root)
         win.grab_set()
@@ -178,8 +226,23 @@ class TTTranslationApp:
         key_var = tk.StringVar(value=os.getenv("DEEPL_API_KEY", ""))
         ttk.Entry(win, textvariable=key_var, width=28, show="*").grid(row=2, column=1, **pad)
 
-        remember_var = tk.BooleanVar(value=self.remember_lang)
-        ttk.Checkbutton(win, text="Remember languages this session", variable=remember_var).grid(row=3, column=0, columnspan=2, sticky="w", **pad)
+        ttk.Label(win, text="Config file").grid(row=3, column=0, sticky="w", **pad)
+        path_var = tk.StringVar(value=str(self.config_path))
+        path_entry = ttk.Entry(win, textvariable=path_var, width=24)
+        path_entry.grid(row=3, column=1, sticky="w", **pad)
+
+        def choose_config():
+            chosen = filedialog.asksaveasfilename(
+                title="Config file",
+                initialfile=self.config_path.name,
+                initialdir=str(self.config_path.parent),
+                defaultextension=".json",
+                filetypes=[("JSON", "*.json"), ("All files", "*.*")],
+            )
+            if chosen:
+                path_var.set(chosen)
+
+        ttk.Button(win, text="…", width=3, command=choose_config).grid(row=3, column=1, sticky="e", padx=12)
 
         ttk.Label(win, text="Translation order").grid(row=4, column=0, sticky="w", **pad)
         reveal_var = tk.StringVar(value="Content-first" if self.reveal_mode == "content" else "Sequential")
@@ -193,13 +256,18 @@ class TTTranslationApp:
         theme_var = tk.StringVar(value=self.theme.capitalize())
         ttk.Combobox(win, textvariable=theme_var, values=["Light", "Dark"], state="readonly", width=22).grid(row=6, column=1, **pad)
 
+        ttk.Label(win, text="Speech rate").grid(row=7, column=0, sticky="w", **pad)
+        rate_var = tk.StringVar(value=self.speech_rate)
+        ttk.Combobox(win, textvariable=rate_var, values=["Normal", "Slow"], state="readonly", width=22).grid(row=7, column=1, **pad)
+
         def save():
             self.source_lang = LANGUAGES.get(src_var.get(), "DE")
             self.target_lang = LANGUAGES.get(tgt_var.get(), "EN-US")
             self.reveal_mode = "content" if reveal_var.get() == "Content-first" else "sequential"
             self.font_size = font_var.get()
             self.theme = theme_var.get().lower()
-            self.remember_lang = remember_var.get()
+            self.speech_rate = rate_var.get()
+            self.config_path = Path(path_var.get()).expanduser()
 
             key = key_var.get().strip()
             if key:
@@ -211,12 +279,13 @@ class TTTranslationApp:
                 except Exception as e:
                     messagebox.showerror("DeepL", str(e), parent=win)
 
+            self._save_config()
             self._apply_font_size()
             self._apply_theme()
             self._update_target_label()
             win.destroy()
 
-        ttk.Button(win, text="Save", command=save).grid(row=7, column=0, columnspan=2, pady=16)
+        ttk.Button(win, text="Save and close", command=save).grid(row=8, column=0, columnspan=2, pady=16)
 
     def _lang_name(self, code: str) -> str:
         for name, c in LANGUAGES.items():
@@ -225,8 +294,10 @@ class TTTranslationApp:
         return "English (US)"
 
     def _update_target_label(self):
-        name = self._lang_name(self.target_lang)
-        self.target_label_title.config(text=f"{name} (progressive)")
+        src_name = self._lang_name(self.source_lang)
+        tgt_name = self._lang_name(self.target_lang)
+        self.source_header_label.config(text=f"Source: {src_name}")
+        self.target_label_title.config(text=f"Target: {tgt_name} (progressive)")
 
     def _apply_font_size(self):
         sizes = {"Small": 11, "Medium": 13, "Large": 16}
@@ -313,6 +384,7 @@ class TTTranslationApp:
             "5. Run example loads Rilke’s Der Panther.\n\n"
             "Keyboard shortcuts\n"
             "  t or Enter         Translate next word\n"
+            "  p                  Speak current block\n"
             "  Right arrow →      Next block\n"
             "  Left arrow ←       Previous block\n"
             "  Click on translation also translates\n\n"
@@ -402,6 +474,21 @@ class TTTranslationApp:
             self.upper.rowconfigure(1, weight=1)
             self.toggle_btn.config(text="▼ Hide full translation")
             self.full_translation_visible = True
+
+    def speak_current(self):
+        """Speak the current source block."""
+        if not self.blocks:
+            return
+        text = self.blocks[self.current_idx]
+        rates = {"Normal": "+0%", "Slow": "-25%"}
+        rate = rates.get(self.speech_rate, "+0%")
+        import threading
+        threading.Thread(
+            target=speak,
+            args=(text, self.source_lang),
+            kwargs={"rate": rate},
+            daemon=True,
+        ).start()
 
     def show_current(self):
         if not self.blocks:

@@ -4,10 +4,6 @@ Progressive translation tool for learning languages from real texts (emails, let
 
 Paste a text → it is split into blocks → each block is translated with DeepL → the translation is shown word by word (content words first by default).
 
-## Screenshot
-
-![TT-Translation with Der Panther example](docs/tt-translation-example.png)
-
 ## Features
 
 - Paste text and automatic block/sentence splitting (punctuation-aware)
@@ -16,12 +12,14 @@ Paste a text → it is split into blocks → each block is translated with DeepL
 - Next / previous block navigation
 - Highlight of the current block in the paste area
 - Optional full translation view (collapsible)
+- Pronunciation of the current source block (edge-tts)
 - Settings dialog:
   - Source and target language
   - DeepL API key
   - Translation order
   - Font size
   - Light / dark theme
+  - Speech rate (Normal / Slow)
 - “Run example” loads Rilke’s *Der Panther* with default settings
 - Keyboard shortcuts
 - Help window
@@ -32,13 +30,43 @@ Paste a text → it is split into blocks → each block is translated with DeepL
 pip install -r requirements.txt
 ```
 
-Set your DeepL API key (free Developer plan is sufficient for personal use):
+## DeepL API key
+
+The API key is **not** stored in the config file. Set it as an environment variable.
+
+### Linux / macOS
+
+Temporary (current terminal):
 
 ```bash
 export DEEPL_API_KEY="your-key-here"
 ```
 
-Or enter it later in Settings.
+Permanent: add the same line to `~/.bashrc`, `~/.zshrc` or `~/.profile`, then restart the terminal.
+
+### Windows
+
+**Command Prompt** (temporary):
+
+```cmd
+set DEEPL_API_KEY=your-key-here
+```
+
+**PowerShell** (temporary):
+
+```powershell
+$env:DEEPL_API_KEY = "your-key-here"
+```
+
+**Permanent**:
+
+1. Open **Settings → System → About → Advanced system settings → Environment Variables**
+2. Under *User variables* click **New**
+3. Name: `DEEPL_API_KEY`  
+   Value: your key
+4. Restart the terminal or IDE
+
+You can also paste the key into Settings for the current session only; it is never written to disk.
 
 ## Run
 
@@ -57,6 +85,7 @@ python -m tt_translation
 | Action              | Key          |
 |---------------------|--------------|
 | Translate next word | `t` or Enter |
+| Speak current block | `p` or 🔊 Speak button |
 | Next block          | Right arrow  |
 | Previous block      | Left arrow   |
 | Translate (mouse)   | Click on the progressive translation |
@@ -70,6 +99,7 @@ tt_translation/
 ├── app_tkinter.py    # Desktop UI
 ├── splitter.py       # Text → blocks
 ├── reveal.py         # Translation order and display helpers
+├── pronounce.py      # edge-tts pronunciation
 └── translator.py     # DeepL wrapper
 run.py                # Direct entry point
 requirements.txt
@@ -87,8 +117,22 @@ Open **Settings** to change:
 - Translation order (Content-first / Sequential)
 - Font size
 - Theme (Light / Dark)
+- Speech rate (Normal / Slow)
 
 **Run example** restores the defaults and loads Rainer Maria Rilke’s poem *Der Panther*.
+
+## Pronunciation
+
+The current source block can be spoken aloud:
+
+- Click the **🔊 Speak** button next to the Source label
+- Or press **`p`**
+
+The voice matches the source language selected in Settings.  
+Speech rate can be set to **Normal** or **Slow** (`-25%`).
+
+Pronunciation uses [edge-tts](https://github.com/rany2/edge-tts) (no API key required) and needs an internet connection, same as DeepL.  
+`pydub` is used only to trim a short leading silence that the synthesizer sometimes adds.
 
 ## License
 
