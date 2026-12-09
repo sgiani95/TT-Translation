@@ -27,7 +27,6 @@ LANGUAGES = {
 }
 
 EXAMPLE_POEM = """Der Panther
-Im Jardin des Plantes, Paris
 
 Sein Blick ist vom Vorübergehn der Stäbe
 so müd geworden, dass er nichts mehr hält.
@@ -37,11 +36,11 @@ und hinter tausend Stäben keine Welt.
 Der weiche Gang geschmeidig starker Schritte,
 der sich im allerkleinsten Kreise dreht,
 ist wie ein Tanz von Kraft um eine Mitte,
-in der betäubt ein großer Wille steht.
+in der betäubt ein grosser Wille steht.
 
 Nur manchmal schiebt der Vorhang der Pupille
-sich lautlos auf –. Dann geht ein Bild hinein,
-geht durch der Glieder angespannte Stille –
+sich lautlos auf. Dann geht ein Bild hinein,
+geht durch der Glieder angespannte Stille
 und hört im Herzen auf zu sein.
 """
 
@@ -182,7 +181,7 @@ class TTTranslationApp:
         remember_var = tk.BooleanVar(value=self.remember_lang)
         ttk.Checkbutton(win, text="Remember languages this session", variable=remember_var).grid(row=3, column=0, columnspan=2, sticky="w", **pad)
 
-        ttk.Label(win, text="Reveal order").grid(row=4, column=0, sticky="w", **pad)
+        ttk.Label(win, text="Translation order").grid(row=4, column=0, sticky="w", **pad)
         reveal_var = tk.StringVar(value="Content-first" if self.reveal_mode == "content" else "Sequential")
         ttk.Combobox(win, textvariable=reveal_var, values=["Content-first", "Sequential"], state="readonly", width=22).grid(row=4, column=1, **pad)
 
@@ -305,18 +304,18 @@ class TTTranslationApp:
 
         content = (
             f"TT-Translation  v{VERSION}\n\n"
-            "Progressive-reveal tool for learning languages from real texts.\n\n"
+            "Progressive translation tool for learning languages from real texts.\n\n"
             "How to use\n"
             "1. Paste a text and click Process text.\n"
-            "2. Reveal the translation word by word.\n"
+            "2. Translate the text word by word.\n"
             "3. Move between blocks with the buttons or arrow keys.\n"
             "4. Use Settings to change languages, font, theme, etc.\n"
             "5. Run example loads Rilke’s Der Panther.\n\n"
             "Keyboard shortcuts\n"
-            "  t or Enter         Reveal next word\n"
+            "  t or Enter         Translate next word\n"
             "  Right arrow →      Next block\n"
             "  Left arrow ←       Previous block\n"
-            "  Click on translation also reveals\n\n"
+            "  Click on translation also translates\n\n"
             "------8< ------[ cut here ]------\n\n"
             "Report bugs or request features\n"
             "https://github.com/sgiani95/TT-Translation/issues\n"

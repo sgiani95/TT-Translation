@@ -1,21 +1,25 @@
 # TT-Translation
 
-Progressive-reveal reading tool for learning languages from real texts (emails, letters, notes, poems, etc.).
+Progressive translation tool for learning languages from real texts (emails, letters, notes, poems, etc.).
 
-Paste a text → it is split into blocks → each block is translated with DeepL → the translation is revealed word by word (content words first by default).
+Paste a text → it is split into blocks → each block is translated with DeepL → the translation is shown word by word (content words first by default).
+
+## Screenshot
+
+![TT-Translation with Der Panther example](docs/tt-translation-example.png)
 
 ## Features
 
 - Paste text and automatic block/sentence splitting (punctuation-aware)
 - DeepL translation (source and target language selectable)
-- Content-word-priority or sequential progressive reveal
+- Content-word-priority or sequential progressive translation
 - Next / previous block navigation
 - Highlight of the current block in the paste area
 - Optional full translation view (collapsible)
 - Settings dialog:
   - Source and target language
   - DeepL API key
-  - Reveal order
+  - Translation order
   - Font size
   - Light / dark theme
 - “Run example” loads Rilke’s *Der Panther* with default settings
@@ -52,10 +56,10 @@ python -m tt_translation
 
 | Action              | Key          |
 |---------------------|--------------|
-| Reveal next word    | `t` or Enter |
+| Translate next word | `t` or Enter |
 | Next block          | Right arrow  |
 | Previous block      | Left arrow   |
-| Reveal (mouse)      | Click on the progressive translation |
+| Translate (mouse)   | Click on the progressive translation |
 
 ## Project structure
 
@@ -65,7 +69,7 @@ tt_translation/
 ├── __main__.py
 ├── app_tkinter.py    # Desktop UI
 ├── splitter.py       # Text → blocks
-├── reveal.py         # Reveal order and display helpers
+├── reveal.py         # Translation order and display helpers
 └── translator.py     # DeepL wrapper
 run.py                # Direct entry point
 requirements.txt
@@ -80,7 +84,7 @@ Open **Settings** to change:
 - Source language (default: German)
 - Target language (default: English US)
 - DeepL API key
-- Reveal order (Content-first / Sequential)
+- Translation order (Content-first / Sequential)
 - Font size
 - Theme (Light / Dark)
 
