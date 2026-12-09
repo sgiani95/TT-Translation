@@ -49,7 +49,6 @@ def speak(text: str, lang: str = "DE", rate: str = "+0%") -> None:
 
     try:
         asyncio.run(_speak_async(text.strip(), voice, tmp, rate=rate))
-        _trim_leading_silence(tmp)
         _play(tmp)
     finally:
         try:
@@ -62,19 +61,6 @@ async def _speak_async(text: str, voice: str, outfile: Path, rate: str = "+0%") 
     import edge_tts
     communicate = edge_tts.Communicate(text, voice, rate=rate)
     await communicate.save(str(outfile))
-
-
-def _trim_leading_silence(path: Path) -> None:
-    """Remove leading silence that edge-tts sometimes adds."""
-    try:
-        from pydub import AudioSegment
-        from pydub.silence import detect_leading_silence
-        seg = AudioSegment.from_mp3(path)
-        lead = detect_leading_silence(seg, silence_threshold=-40)
-        if lead > 80:
-            seg[lead:].export(str(path), format="mp3")
-    except Exception:
-        pass
 
 
 def _play(path: Path) -> None:

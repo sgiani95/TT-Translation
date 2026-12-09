@@ -2,7 +2,11 @@
 
 Progressive translation tool for learning languages from real texts (emails, letters, notes, poems, etc.).
 
-Paste a text → it is split into blocks → each block is translated with DeepL → the translation is shown word by word (content words first by default).
+Paste a text → it is split into blocks → each block is translated → the translation is shown word by word (content words first by default). Text can be Spoken too.
+
+## Screenshot
+
+![TT-Translation with Der Panther example](docs/tt-translation-example.png)
 
 ## Features
 
@@ -12,15 +16,8 @@ Paste a text → it is split into blocks → each block is translated with DeepL
 - Next / previous block navigation
 - Highlight of the current block in the paste area
 - Optional full translation view (collapsible)
-- Pronunciation of the current source block (edge-tts)
-- Settings dialog:
-  - Source and target language
-  - DeepL API key
-  - Translation order
-  - Font size
-  - Light / dark theme
-  - Speech rate (Normal / Slow)
-- “Run example” loads Rilke’s *Der Panther* with default settings
+- Speak / pronunciation of the current source block (edge-tts)
+- Settings dialog: source and target language, DeepL API key, translation order, font size, light / dark theme, speech rate (Normal / Slow), ”Run example”
 - Keyboard shortcuts
 - Help window
 
@@ -32,7 +29,7 @@ pip install -r requirements.txt
 
 ## DeepL API key
 
-The API key is **not** stored in the config file. Set it as an environment variable.
+The API key is set as an environment variable.
 
 ### Linux / macOS
 
@@ -86,8 +83,8 @@ python -m tt_translation
 |---------------------|--------------|
 | Translate next word | `t` or Enter |
 | Speak current block | `p` or 🔊 Speak button |
-| Next block          | Right arrow  |
-| Previous block      | Left arrow   |
+| Next block          | ➡️ Right arrow  |
+| Previous block      | ⬅️ Left arrow   |
 | Translate (mouse)   | Click on the progressive translation |
 
 ## Project structure
@@ -121,7 +118,7 @@ Open **Settings** to change:
 
 **Run example** restores the defaults and loads Rainer Maria Rilke’s poem *Der Panther*.
 
-## Pronunciation
+## Speak / Pronunciation
 
 The current source block can be spoken aloud:
 

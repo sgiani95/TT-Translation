@@ -387,7 +387,7 @@ class TTTranslationApp:
             "  Right arrow →      Next block\n"
             "  Left arrow ←       Previous block\n"
             "  Click on translation also translates\n\n"
-            "------8< ------[ cut here ]------\n\n"
+            "------8< ------[ cut here ]------\n"
             "Report bugs or request features\n"
             "https://github.com/sgiani95/TT-Translation/issues\n"
         )

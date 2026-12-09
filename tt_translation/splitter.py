@@ -9,8 +9,8 @@ def split_into_blocks(text: str) -> list[str]:
 
     Creates a new block at:
     - sentence-ending punctuation (. ! ?)
-    - commas
-    - blank lines
+    - commas, colons, semicolons
+    - any line break
     """
     if not text or not text.strip():
         return []
@@ -19,9 +19,8 @@ def split_into_blocks(text: str) -> list[str]:
     text = re.sub(r'\r\n?', '\n', text.strip())
     text = re.sub(r'[ \t]+', ' ', text)
 
-    # Split on punctuation followed by space/newline, or on blank lines
-    # Includes commas, colons, semicolons as well as . ! ?
-    parts = re.split(r'(?<=[,.:;!?])\s+|\n\s*\n', text)
+    # Split on punctuation followed by space, or on any newline
+    parts = re.split(r'(?<=[,.:;!?])\s+|\n+', text)
 
     blocks: list[str] = []
     for part in parts:
