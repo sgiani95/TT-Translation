@@ -86,7 +86,7 @@ class TTTranslationApp:
         ttk.Label(nav_frame, textvariable=self.status_var, font=("Segoe UI", 10, "bold")).pack(side="left")
         ttk.Button(nav_frame, text="← Previous", command=self.previous_sentence).pack(side="right", padx=2)
         ttk.Button(nav_frame, text="Next →", command=self.next_sentence).pack(side="right", padx=2)
-        ttk.Button(nav_frame, text="Reveal next word", command=self.reveal_next).pack(side="right", padx=2)
+        ttk.Button(nav_frame, text="Translate next word", command=self.reveal_next).pack(side="right", padx=2)
 
         # Top bar
         top_frame = ttk.Frame(self.root, padding=8)
@@ -314,10 +314,10 @@ class TTTranslationApp:
             "5. Run example loads Rilke’s Der Panther.\n\n"
             "Keyboard shortcuts\n"
             "  t or Enter         Reveal next word\n"
-            "  Right arrow        Next block\n"
-            "  Left arrow         Previous block\n"
+            "  Right arrow →      Next block\n"
+            "  Left arrow ←       Previous block\n"
             "  Click on translation also reveals\n\n"
-            "------8<------[ cut here ]------\n\n"
+            "------8< ------[ cut here ]------\n\n"
             "Report bugs or request features\n"
             "https://github.com/sgiani95/TT-Translation/issues\n"
         )
