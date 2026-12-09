@@ -55,8 +55,8 @@ python -m tt_translation
 | Action              | Key          |
 |---------------------|--------------|
 | Reveal next word    | `t` or Enter |
-| Next block          | `→` Right arrow  |
-| Previous block      | `←` Left arrow   |
+| Next block          | `➡️` Right arrow  |
+| Previous block      | ⬅️ Left arrow   |
 | Reveal (mouse)      | Click on the progressive translation |
 
 ## Project structure
