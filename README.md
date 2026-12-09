@@ -137,4 +137,5 @@ GNU General Public License v3
 
 ## Reporting issues
 ------8< ------[ cut here ;-) ]------
+
 https://github.com/sgiani95/TT-Translation/issues
