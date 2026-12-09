@@ -91,9 +91,5 @@ Open **Settings** to change:
 GNU General Public License v3
 
 ## Reporting issues
-<<<<<<< HEAD
 ------8< ------[ cut here ;-) ]------
-=======
->>>>>>> 34e85ee (multilanguages_fix)
-
 https://github.com/sgiani95/TT-Translation/issues
