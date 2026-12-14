@@ -29,7 +29,7 @@ pip install -r requirements.txt
 
 ## DeepL API key
 
-The API key is set as an environment variable.
+The API key is set as an environment variable. See https://developers.deepl.com/docs/getting-started/quickstart how to set.
 
 ### Linux / macOS
 
